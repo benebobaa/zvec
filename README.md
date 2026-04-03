@@ -72,6 +72,97 @@ npm install @zvec/zvec
 
 If you prefer to build Zvec from source, please check the [Building from Source](https://zvec.org/en/docs/build/) guide.
 
+## 🐳 Running as a Docker Server
+
+Zvec can be run as a standalone HTTP/gRPC server using Docker. This is ideal for production deployments, Kubernetes, or when you need a network-accessible vector database.
+
+### Quick Start
+
+```bash
+# Pull and run the official image
+docker run -p 8000:8000 -p 8001:8001 -v ./data:/data zvec/zvec-server:latest
+
+# Or build and run locally
+docker build -t zvec/zvec-server .
+docker run -p 8000:8000 -p 8001:8001 -v ./data:/data zvec/zvec-server
+```
+
+### Docker Compose (Local Development)
+
+```yaml
+services:
+  zvec:
+    image: zvec/zvec-server:latest
+    ports:
+      - "8000:8000"  # REST API
+      - "8001:8001"  # gRPC
+    volumes:
+      - zvec-data:/data
+    environment:
+      - ZVEC_DATA_ROOT=/data
+      - ZVEC_LOG_LEVEL=info
+```
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ZVEC_DATA_ROOT` | `/data` | Root directory for collections |
+| `ZVEC_PORT` | `8000` | REST API port |
+| `ZVEC_GRPC_PORT` | `8001` | gRPC port |
+| `ZVEC_HOST` | `0.0.0.0` | Bind host |
+| `ZVEC_LOG_LEVEL` | `info` | Log level |
+| `ZVEC_WORKERS` | `1` | Uvicorn workers |
+
+### REST API Usage
+
+```bash
+# Create a collection
+curl -X POST http://localhost:8000/v1/collections \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "my_collection",
+    "vectors": [{"name": "embedding", "data_type": "VECTOR_FP32", "dimension": 128}]
+  }'
+
+# Insert documents
+curl -X POST http://localhost:8000/v1/collections/my_collection/docs \
+  -H "Content-Type: application/json" \
+  -d '{
+    "documents": [
+      {"id": "doc1", "vectors": {"embedding": [0.1, 0.2, ...]}}
+    ]
+  }'
+
+# Search
+curl -X POST http://localhost:8000/v1/collections/my_collection/query \
+  -H "Content-Type: application/json" \
+  -d '{
+    "vectors": [{"field_name": "embedding", "vector": [0.1, 0.2, ...]}],
+    "topk": 10
+  }'
+```
+
+### Endpoints
+
+- `GET /health` - Health check
+- `POST /v1/collections` - Create collection
+- `POST /v1/collections/open` - Open existing collection by path
+- `GET /v1/collections` - List collections
+- `GET /v1/collections/{name}` - Get collection info
+- `DELETE /v1/collections/{name}` - Delete collection
+- `POST /v1/collections/{name}/flush` - Flush collection
+- `POST /v1/collections/{name}/docs` - Insert documents
+- `POST /v1/collections/{name}/docs/upsert` - Upsert documents
+- `GET /v1/collections/{name}/docs/{id}` - Get document
+- `POST /v1/collections/{name}/docs/delete` - Delete by filter
+- `POST /v1/collections/{name}/docs/fetch` - Bulk fetch by IDs
+- `POST /v1/collections/{name}/query` - Vector search
+
+**Note:** Open by path requires `ZVEC_ALLOW_PATH_OPENING=true` environment variable.
+
+Full API documentation available at `http://localhost:8000/docs`.
+
 ## ⚡ One-Minute Example
 
 ```python

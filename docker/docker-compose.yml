@@ -1,0 +1,37 @@
+# =============================================================================
+# ZVec Docker Server - Docker Compose Example
+# =============================================================================
+# Use this for local development and testing
+# =============================================================================
+
+services:
+  zvec:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: zvec/zvec-server:latest
+    container_name: zvec-server
+    ports:
+      - "8000:8000"  # REST API
+      - "8001:8001"  # gRPC
+    volumes:
+      - zvec-data:/data  # Persist collection data
+    environment:
+      - ZVEC_DATA_ROOT=/data
+      - ZVEC_PORT=8000
+      - ZVEC_GRPC_PORT=8001
+      - ZVEC_HOST=0.0.0.0
+      - ZVEC_LOG_LEVEL=info
+      - ZVEC_WORKERS=1
+      - ZVEC_ALLOW_PATH_OPENING=false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  zvec-data:
+    driver: local
